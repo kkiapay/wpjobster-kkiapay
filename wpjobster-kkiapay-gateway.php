@@ -6,7 +6,9 @@
  * Description: This plugin extends Jobster Theme to accept payments with kkiapay.
  * Author: Kkipay Developer Team ❤️
  * Author URI: https://app.kkiapay.me/
- * Version: 0.1
+ * Version: 0.2.0
+ * Requires at least: 6.8
+ * Requires PHP: 7.4
  *
  * Copyright (c) 2016 WPJobster
  *
@@ -21,7 +23,7 @@ if (!defined('ABSPATH')) {
 /**
  * Required minimums
  */
-define('WPJOBSTER_KKIAPAY_MIN_PHP_VER', '5.4.0');
+define('WPJOBSTER_KKIAPAY_MIN_PHP_VER', '7.4.0');
 
 
 class WPJobster_Kkiapay_Loader
@@ -99,12 +101,6 @@ class WPJobster_Kkiapay_Loader
 			add_action('wpjobster_payment_methods_action', array($this, 'save_gateway'), 11);
 		}
 
-		add_action('wp_enqueue_scripts', array($this, 'inject_kkiapay_script'));
-	}
-
-	function inject_kkiapay_script()
-	{
-		wp_enqueue_script('kkiapay', 'https://cdn.kkiapay.me/', false);
 	}
 
 
@@ -163,39 +159,44 @@ class WPJobster_Kkiapay_Loader
 	{
 
 		if (isset($_POST['wpjobster_save_' . $this->unique_slug])) {
+			if (!current_user_can('manage_options')
+				|| !isset($_POST['wpjobster_kkiapay_nonce'])
+				|| !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['wpjobster_kkiapay_nonce'])), 'wpjobster_kkiapay_save')) {
+				wp_die(esc_html__('You are not allowed to change these settings.', 'wpjobster-kkiapay'));
+			}
 
 			// _enable and _button_caption are mandatory
 			update_option(
 				'wpjobster_' . $this->unique_slug . '_enable',
-				trim($_POST['wpjobster_' . $this->unique_slug . '_enable'])
+				sanitize_text_field($_POST['wpjobster_' . $this->unique_slug . '_enable'])
 			);
 			update_option(
 				'wpjobster_' . $this->unique_slug . '_button_caption',
-				trim($_POST['wpjobster_' . $this->unique_slug . '_button_caption'])
+				sanitize_text_field($_POST['wpjobster_' . $this->unique_slug . '_button_caption'])
 			);
 
 			global $payment_type_enable_arr;
 			foreach ($payment_type_enable_arr as $payment_type_enable_key => $payment_type_enable) {
 				if ($payment_type_enable_key != 'job_purchase') {
 					if (isset($_POST['wpjobster_' . $this->unique_slug . '_enable_' . $payment_type_enable_key]))
-						update_option('wpjobster_' . $this->unique_slug . '_enable_' . $payment_type_enable_key, trim($_POST['wpjobster_' . $this->unique_slug . '_enable_' . $payment_type_enable_key]));
+						update_option('wpjobster_' . $this->unique_slug . '_enable_' . $payment_type_enable_key, sanitize_text_field($_POST['wpjobster_' . $this->unique_slug . '_enable_' . $payment_type_enable_key]));
 				}
 			}
 
 			// you can add here any other information that you need from the user
-			update_option('wpjobster_kkiapay_enablesandbox', trim($_POST['wpjobster_kkiapay_enablesandbox']));
-			update_option('wpjobster_kkiapay_id',            trim($_POST['wpjobster_kkiapay_id']));
-			update_option('wpjobster_kkiapay_public',           trim($_POST['wpjobster_kkiapay_public']));
-			update_option('wpjobster_kkiapay_private',           trim($_POST['wpjobster_kkiapay_private']));
-			update_option('wpjobster_kkiapay_secret',           trim($_POST['wpjobster_kkiapay_secret']));
+			update_option('wpjobster_kkiapay_enablesandbox', sanitize_text_field($_POST['wpjobster_kkiapay_enablesandbox']));
+			update_option('wpjobster_kkiapay_id',            sanitize_text_field($_POST['wpjobster_kkiapay_id']));
+			update_option('wpjobster_kkiapay_public',           sanitize_text_field($_POST['wpjobster_kkiapay_public']));
+			update_option('wpjobster_kkiapay_private',           sanitize_text_field($_POST['wpjobster_kkiapay_private']));
+			update_option('wpjobster_kkiapay_secret',           sanitize_text_field($_POST['wpjobster_kkiapay_secret']));
 
-			update_option('wpjobster_kkiapay_public_test',           trim($_POST['wpjobster_kkiapay_public_test']));
-			update_option('wpjobster_kkiapay_private_test',           trim($_POST['wpjobster_kkiapay_private_test']));
-			update_option('wpjobster_kkiapay_secret_test',           trim($_POST['wpjobster_kkiapay_secret_test']));
-			update_option('wpjobster_kkiapay_theme',           trim($_POST['wpjobster_kkiapay_theme']));
+			update_option('wpjobster_kkiapay_public_test',           sanitize_text_field($_POST['wpjobster_kkiapay_public_test']));
+			update_option('wpjobster_kkiapay_private_test',           sanitize_text_field($_POST['wpjobster_kkiapay_private_test']));
+			update_option('wpjobster_kkiapay_secret_test',           sanitize_text_field($_POST['wpjobster_kkiapay_secret_test']));
+			update_option('wpjobster_kkiapay_theme',           sanitize_text_field($_POST['wpjobster_kkiapay_theme']));
 
-			update_option('wpjobster_kkiapay_success_page',  trim($_POST['wpjobster_kkiapay_success_page']));
-			update_option('wpjobster_kkiapay_failure_page',  trim($_POST['wpjobster_kkiapay_failure_page']));
+			update_option('wpjobster_kkiapay_success_page',  sanitize_text_field($_POST['wpjobster_kkiapay_success_page']));
+			update_option('wpjobster_kkiapay_failure_page',  sanitize_text_field($_POST['wpjobster_kkiapay_failure_page']));
 
 			echo '<div class="updated fade"><p>' . __('Settings saved!', 'wpjobster-kkiapay') . '</p></div>';
 		}
@@ -214,6 +215,7 @@ class WPJobster_Kkiapay_Loader
 		?>
 		<div id="tabs<?php echo $tab_id ?>">
 			<form method="post" action="<?php bloginfo('url'); ?>/wp-admin/admin.php?page=payment-methods&active_tab=tabs<?php echo $tab_id; ?>">
+				<?php wp_nonce_field('wpjobster_kkiapay_save', 'wpjobster_kkiapay_nonce'); ?>
 				<table width="100%" class="sitemile-table">
 					<tr>
 						<td style="border-bottom: none !important;" valign=top width="22"><?php wpjobster_theme_bullet(); ?></td>
@@ -241,43 +243,43 @@ class WPJobster_Kkiapay_Loader
 								?>
 						<td valign=top width="22"><?php wpjobster_theme_bullet(__('Text par defaut du button de paiement', 'wpjobster-kkiapay')); ?></td>
 						<td><?php _e('Texte du button de paiement:', 'wpjobster-kkiapay'); ?></td>
-						<td><input type="text" size="45" name="wpjobster_<?php echo $this->unique_slug; ?>_button_caption" value="<?php echo get_option('wpjobster_' . $this->unique_slug . '_button_caption'); ?>" /></td>
+						<td><input type="text" size="45" name="wpjobster_<?php echo $this->unique_slug; ?>_button_caption" value="<?php echo esc_attr(get_option('wpjobster_' . $this->unique_slug . '_button_caption')); ?>" /></td>
 					</tr>
 					<tr>
 						<td valign=top width="22"><?php wpjobster_theme_bullet(__('Votre clé public lorsque vous ete en Live', 'wpjobster-kkiapay')); ?></td>
 						<td><?php _e('Clé publique:', 'wpjobster-kkiapay'); ?></td>
-						<td><input type="password" size="45" name="wpjobster_kkiapay_public" value="<?php echo get_option('wpjobster_kkiapay_public'); ?>" /></td>
+						<td><input type="password" size="45" name="wpjobster_kkiapay_public" value="<?php echo esc_attr(get_option('wpjobster_kkiapay_public')); ?>" /></td>
 					</tr>
 					<tr>
 						<td valign=top width="22"><?php wpjobster_theme_bullet(__('Votre clé privé lorsque vous ete en Live', 'wpjobster-kkiapay')); ?></td>
 						<td><?php _e('Clé privé:', 'wpjobster-kkiapay'); ?></td>
-						<td><input type="password" size="45" name="wpjobster_kkiapay_private" value="<?php echo get_option('wpjobster_kkiapay_private'); ?>" /></td>
+						<td><input type="password" size="45" name="wpjobster_kkiapay_private" value="<?php echo esc_attr(get_option('wpjobster_kkiapay_private')); ?>" /></td>
 					</tr>
 					<tr>
 						<td valign=top width="22"><?php wpjobster_theme_bullet(__('Votre clé secrete lorsque vous ete en Live', 'wpjobster-kkiapay')); ?></td>
 						<td><?php _e('Clé secrete:', 'wpjobster-kkiapay'); ?></td>
-						<td><input type="password" size="45" name="wpjobster_kkiapay_secret" value="<?php echo get_option('wpjobster_kkiapay_secret'); ?>" /></td>
+						<td><input type="password" size="45" name="wpjobster_kkiapay_secret" value="<?php echo esc_attr(get_option('wpjobster_kkiapay_secret')); ?>" /></td>
 					</tr>
 					<tr>
 						<td valign=top width="22"><?php wpjobster_theme_bullet(__('Votre clé public lorsque vous ete en Sandbox', 'wpjobster-kkiapay')); ?></td>
 						<td><?php _e('Clé publique Test:', 'wpjobster-kkiapay'); ?></td>
-						<td><input type="password" size="45" name="wpjobster_kkiapay_public_test" value="<?php echo get_option('wpjobster_kkiapay_public_test'); ?>" /></td>
+						<td><input type="password" size="45" name="wpjobster_kkiapay_public_test" value="<?php echo esc_attr(get_option('wpjobster_kkiapay_public_test')); ?>" /></td>
 					</tr>
 
 					<tr>
 						<td valign=top width="22"><?php wpjobster_theme_bullet(__('Votre clé privé lorsque vous ete en Sandbox', 'wpjobster-kkiapay')); ?></td>
 						<td><?php _e('Clé privé Test:', 'wpjobster-kkiapay'); ?></td>
-						<td><input type="password" size="45" name="wpjobster_kkiapay_private_test" value="<?php echo get_option('wpjobster_kkiapay_private_test'); ?>" /></td>
+						<td><input type="password" size="45" name="wpjobster_kkiapay_private_test" value="<?php echo esc_attr(get_option('wpjobster_kkiapay_private_test')); ?>" /></td>
 					</tr>
 					<tr>
 						<td valign=top width="22"><?php wpjobster_theme_bullet(__('Votre clé secrete lorsque vous ete en Sandbox', 'wpjobster-kkiapay')); ?></td>
 						<td><?php _e('Clé secrete Test:', 'wpjobster-kkiapay'); ?></td>
-						<td><input type="password" size="45" name="wpjobster_kkiapay_secret_test" value="<?php echo get_option('wpjobster_kkiapay_secret_test'); ?>" /></td>
+						<td><input type="password" size="45" name="wpjobster_kkiapay_secret_test" value="<?php echo esc_attr(get_option('wpjobster_kkiapay_secret_test')); ?>" /></td>
 					</tr>
 					<tr>
 						<td valign=top width="22"><?php wpjobster_theme_bullet(__('Definissez la couleur du widget', 'wpjobster-kkiapay')); ?></td>
 						<td><?php _e('Couleur du widget:', 'wpjobster-kkiapay'); ?></td>
-						<td><input type="text" size="45" name="wpjobster_kkiapay_theme" value="<?php echo get_option('wpjobster_kkiapay_theme'); ?>" /></td>
+						<td><input type="text" size="45" name="wpjobster_kkiapay_theme" value="<?php echo esc_attr(get_option('wpjobster_kkiapay_theme')); ?>" /></td>
 					</tr>
 
 					<tr>
@@ -294,35 +296,28 @@ class WPJobster_Kkiapay_Loader
 
 
 		/**
-		 * This function is not required, but it helps making the code a bit cleaner.
+		 * Keys and endpoint for the current mode.
 		 *
 		 * @since 1.0.0
 		 */
 		public function get_gateway_credentials()
 		{
+			$sandbox = get_option('wpjobster_kkiapay_enablesandbox') !== 'no';
+			$suffix  = $sandbox ? '_test' : '';
 
-			$wpjobster_kkiapay_enablesandbox = get_option('wpjobster_kkiapay_enablesandbox');
-
-			if ($wpjobster_kkiapay_enablesandbox == 'no') {
-				$kkiapay_payment_url = 'https://api.kkiapay.me/api/v1/transactions/status';
-				$key = get_option('wpjobster_kkiapay_public');
-			} else {
-				$kkiapay_payment_url = 'https://api-sandbox.kkiapay.me/api/v1/transactions/status';
-				$key = get_option('wpjobster_kkiapay_public_test');
-			}
-
-			$credentials = array(
-				'key'                 => $key,
-				'sandbox' 			  => $wpjobster_kkiapay_enablesandbox != 'no',
-				'kkiapay_payment_url' => $kkiapay_payment_url,
+			return array(
+				'key'                 => get_option('wpjobster_kkiapay_public' . $suffix),
+				'private_key'         => get_option('wpjobster_kkiapay_private' . $suffix),
+				'secret'              => get_option('wpjobster_kkiapay_secret' . $suffix),
+				'sandbox'             => $sandbox,
+				'kkiapay_payment_url' => $sandbox
+					? 'https://api-sandbox.kkiapay.me/api/v1/transactions/status'
+					: 'https://api.kkiapay.me/api/v1/transactions/status',
 			);
-
-			return $credentials;
 		}
 
-		// wpjobster_kkiapay_enable
 		/**
-		 * Collect all the info that we need and forward to the gateway
+		 * Collect all the info that we need and open the kkiapay widget.
 		 *
 		 * @since 1.0.0
 		 */
@@ -330,67 +325,56 @@ class WPJobster_Kkiapay_Loader
 		{
 			$credentials = $this->get_gateway_credentials();
 
-			$all_data                       = array();
-			$all_data['key']                = $credentials['key'];
-			$all_data['kkiapay_payment_url'] = $credentials['kkiapay_payment_url']; // The URL where all the data will be posted that is the gateway endpoint.
+			$uid      = $common_details['uid'];
+			$order_id = absint($common_details['order_id']);
+			$amount   = (int) round((float) $common_details['wpjobster_final_payable_amount']);
 
+			// Remember what this order must be paid, to check it against kkiapay on return.
+			update_option('kkiapay_wpj_order_' . $order_id, array(
+				'amount'       => $amount,
+				'currency'     => $common_details['currency'],
+				'payment_type' => sanitize_key($payment_type),
+				'uid'          => (int) $uid,
+			), false);
 
-			$uid                            = $common_details['uid'];
-			$wpjobster_final_payable_amount = $common_details['wpjobster_final_payable_amount'];
-			$currency                       = $common_details['currency'];
-			$order_id                       = $common_details['order_id'];
-			$wpjobster_kkiapay_enablesandbox = get_option('wpjobster_kkiapay_enablesandbox') == 'no' ? 'false' : 'true';
+			$success_url = add_query_arg(array(
+				'jb_action'        => 'process_payment',
+				'payment_response' => 'kkiapay',
+				'payment_type'     => sanitize_key($payment_type),
+			), get_bloginfo('url') . '/');
 
-			// user() is a helper function which calls the appropriate function
-			// between get_userdata() and get_user_meta() depending on what info is needed
+			$widget = array(
+				'key'      => (string) $credentials['key'],
+				'sandbox'  => (bool) $credentials['sandbox'],
+				'amount'   => $amount,
+				'theme'    => (string) get_option('wpjobster_kkiapay_theme'),
+				'name'     => trim(user($uid, 'first_name') . ' ' . user($uid, 'last_name')),
+				'phone'    => (string) user($uid, 'cell_number'),
+				'email'    => (string) user($uid, 'user_email'),
+				'data'     => array('orderId' => $order_id, 'sdk' => 'wpjobster'),
+				'callback' => $success_url,
+			);
 
-			$all_data['amount']       = $wpjobster_final_payable_amount;
-			$all_data['currency']     = $currency;
-			$all_data['success_url']  = get_bloginfo('url') . '/?jb_action=process_payment&payment_response=kkiapay&payment_type=' . $payment_type;
-			$all_data['fail_url']     = get_bloginfo('url') . '/?payment_response=kkiapay&action=fail&payment_type=' . $payment_type;
-
-			// any other info that the gateway needs
-			$all_data['firstname']    = user($uid, 'first_name');
-			$all_data['email']        = user($uid, 'user_email');
-			$all_data['phone']        = user($uid, 'cell_number');
-			$all_data['lastname']     = user($uid, 'last_name');
-			$all_data['address']      = user($uid, 'address');
-			$all_data['city']         = user($uid, 'city');
-			$all_data['country']      = user($uid, 'country_name');
-			$all_data['zipcode']      = user($uid, 'zip');
-			$all_data['order_id']     = $order_id;
-			$theme = get_option('wpjobster_kkiapay_theme');
-			$website_url = get_bloginfo('url');
-			$fullname = $all_data['firstname'].' '.$all_data['lastname'];
-
-			$loading_text = __('Loading...', 'wpjobster-kkiapay');
-
+			// The widget script is only needed on this payment page.
+			wp_enqueue_script('kkiapay', 'https://cdn.kkiapay.me/k.js', array(), null, false);
 			get_header();
 			?>
 		<script>
 			window.addEventListener('DOMContentLoaded', function() {
-				openKkiapayWidget({
-					key: "<?= $all_data['key'] ?>",
-					sandbox: "<?= $wpjobster_kkiapay_enablesandbox ?>",
-					amount: <?= $all_data['amount']; ?>,
-					theme: "<?= $theme ?>",
-					name: "<?= $fullname ?>",
-					phone: "<?= $all_data['phone']  ?>",
-					data: {
-						orderId: <?= $order_id; ?>
-					},
-					callback: "<?= $all_data['success_url'] ?>"
-				})
+				var widget = <?php echo wp_json_encode($widget, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+				var redirecting = false;
 
-				addSuccessListener(response => {
-					console.log(response)
+				addSuccessListener(function (response) {
+					if (redirecting || !response || !response.transactionId) {
+						return;
+					}
+					redirecting = true;
+					var url = new URL(widget.callback, window.location.href);
+					url.searchParams.set('transaction_id', response.transactionId);
+					window.location.assign(url.toString());
+				});
 
-					const url = "<?= $all_data['success_url'] . '&transaction_id=' ?>"
-
-					const full_url = url + `${response.transactionId}`
-
-					window.location.href = full_url
-				})
+				openKkiapayWidget(widget);
 			})
 		</script>
 <?php
@@ -398,70 +382,95 @@ class WPJobster_Kkiapay_Loader
 		exit;
 	}
 
+	/**
+	 * Calls the kkiapay status API with the merchant keys.
+	 *
+	 * @return object|null decoded response, null if the API could not be reached
+	 */
 	public function verify_transaction($transactionId)
 	{
 		$credentials = $this->get_gateway_credentials();
-		$kkiapay_payment_url = $credentials['kkiapay_payment_url'];
 
-		$verify_transaction_url = $kkiapay_payment_url;
+		$response = wp_remote_post($credentials['kkiapay_payment_url'], array(
+			'timeout' => 30,
+			'headers' => array(
+				'Accept'        => 'application/json',
+				'X-API-KEY'     => $credentials['key'],
+				'X-PRIVATE-KEY' => $credentials['private_key'],
+				'X-SECRET-KEY'  => $credentials['secret'],
+			),
+			'body'    => array('transactionId' => $transactionId),
+		));
 
-		$response = wp_remote_post($verify_transaction_url, [
-			'method' 	=> 'POST',
-			'headers'	=> [
-				'Accept' 	=> 'application/json',
-				'x-api-key'	=> $credentials['key']
-			],
-			'body'		=> [
-				'transactionId' => $transactionId
-			]
-		]);
-
-		$result = 'failed';
-
-		if (is_wp_error($response)) {
-			$error_message = $response->get_error_message();
-			echo "Something went wrong: $error_message";
-		} else {
-			$result = json_decode($response['body']);
+		if (is_wp_error($response) || 200 !== (int) wp_remote_retrieve_response_code($response)) {
+			return null;
 		}
 
-		return $result;
+		$result = json_decode(wp_remote_retrieve_body($response));
+
+		return is_object($result) ? $result : null;
 	}
 
 	/**
-	 * Process the response from the gateway and mark the order as completed or failed
+	 * Process the response from the gateway and mark the order as completed or failed.
+	 * Only data confirmed by the kkiapay status API is trusted.
 	 *
 	 * @since 1.0.0
 	 */
 	function processgateway_function($payment_type, $details)
 	{
-		$credentials        = $this->get_gateway_credentials();
-		$key                = $credentials['key'];
-		$merchant_key       = $credentials['merchant_key'];
-		$kkiapay_payment_url = $credentials['kkiapay_payment_url'];
+		$transaction_id = isset($_GET['transaction_id']) ? sanitize_text_field(wp_unslash($_GET['transaction_id'])) : '';
 
-		// you will usually get the response from the gateway as $_POST
-		$transaction_id   = $_GET['transaction_id'];
+		if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $transaction_id)) {
+			wp_safe_redirect(home_url('/'));
+			exit;
+		}
 
-		$kkiapay_response = $this->verify_transaction($transaction_id);
+		$response = $this->verify_transaction($transaction_id);
+		if (!$response || !isset($response->status)) {
+			wp_die(esc_html__('We could not verify your payment yet. If you have been charged, please contact us with your kkiapay transaction reference.', 'wpjobster-kkiapay'));
+		}
 
-		if ($kkiapay_response->status == 'SUCCESS') {
-			$payment_details = "ID transaction Kkiapay " . $transaction_id; // any info you may find useful for debug
+		$state = isset($response->state) ? $response->state : null;
+		if (is_string($state)) {
+			$state = json_decode($state);
+		}
+		$order_id = (is_object($state) && isset($state->orderId)) ? absint($state->orderId) : 0;
+		$expected = $order_id ? get_option('kkiapay_wpj_order_' . $order_id) : false;
+
+		if (!$order_id || !is_array($expected) || $expected['payment_type'] !== sanitize_key($payment_type)
+			|| (isset($response->transactionId) && (string) $response->transactionId !== $transaction_id)) {
+			wp_safe_redirect(home_url('/'));
+			exit;
+		}
+
+		$paid_amount = (isset($response->amount) && is_numeric($response->amount)) ? (int) round((float) $response->amount) : 0;
+		$is_paid     = 'SUCCESS' === $response->status && $paid_amount >= (int) $expected['amount'];
+
+		// One kkiapay transaction can only pay one order (replay protection).
+		if ($is_paid) {
+			$lock = 'kkiapay_wpj_tx_' . md5($transaction_id);
+			if (!add_option($lock, $order_id, '', false) && (int) get_option($lock) !== $order_id) {
+				$is_paid = false;
+			}
+		}
+
+		if ($is_paid) {
+			delete_option('kkiapay_wpj_order_' . $order_id);
 			do_action(
 				"wpjobster_" . $payment_type . "_payment_success",
-				$kkiapay_response->state->orderId,
+				$order_id,
 				$this->unique_slug,
-				$payment_details,
-				maybe_serialize($kkiapay_response)
+				"ID transaction kkiapay " . $transaction_id,
+				maybe_serialize($response)
 			);
 		} else {
-			$payment_details = "Failed action returned"; // any info you may find useful for debug
 			do_action(
 				"wpjobster_" . $payment_type . "_payment_failed",
-				$kkiapay_response->state->orderId,
+				$order_id,
 				$this->unique_slug,
-				$payment_details,
-				maybe_serialize($kkiapay_response)
+				"kkiapay transaction " . $transaction_id . " refused (status " . sanitize_text_field((string) $response->status) . ", amount " . $paid_amount . ")",
+				maybe_serialize($response)
 			);
 		}
 	}
