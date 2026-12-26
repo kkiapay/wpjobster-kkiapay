@@ -435,7 +435,7 @@ class WPJobster_Kkiapay_Loader
 		if (is_string($state)) {
 			$state = json_decode($state);
 		}
-		$order_id = (is_object($state) && isset($state->orderId)) ? absint($state->orderId) : 0;
+		$order_id = (is_object($state) && isset($state->orderId, $state->sdk) && 'wpjobster' === $state->sdk) ? absint($state->orderId) : 0;
 		$expected = $order_id ? get_option('kkiapay_wpj_order_' . $order_id) : false;
 
 		if (!$order_id || !is_array($expected) || $expected['payment_type'] !== sanitize_key($payment_type)
