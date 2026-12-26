@@ -25,3 +25,9 @@ The manual installation method involves downloading our payment plugin and uploa
 
 * [Kkiapay Documentation](https://docs.kkiapay.me/v1/)
 * [Kkiapay Website](https://kkiapay.me/)
+## Changelog
+
+### 0.2.0
+* Important update: security fixes and improved payment verification.
+* Fixed the widget script URL (`https://cdn.kkiapay.me/k.js`).
+* Requires WordPress 6.8+ and PHP 7.4+. Fill in the private key and secret (live and sandbox) in the gateway settings.
